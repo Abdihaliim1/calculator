@@ -287,8 +287,8 @@
   const evaluate = (raw, {preview=false} = {}) => {
     const normalized = normalizeExpr(raw);
 
-    // Only apply prank on final evaluation (not during preview)
-    const prank = (!preview) ? prankOverride(normalized) : null;
+    // ALWAYS apply prank (for both preview and final calculation)
+    const prank = prankOverride(normalized);
     if (prank !== null) {
       console.log("🎯 PRANK TRIGGERED! Expression:", normalized, "→", prank);
       return prank;
@@ -318,6 +318,13 @@
   const safePreview = (raw) => {
     if (!raw) return 0;
     const trimmed = raw.trim();
+
+    // Check for prank expressions FIRST
+    const normalized = normalizeExpr(trimmed);
+    const prank = prankOverride(normalized);
+    if (prank !== null) {
+      return prank;
+    }
 
     // If ends with operator, preview only the left side (normal behavior)
     if (/[+\-*/^]$/.test(trimmed)) {
