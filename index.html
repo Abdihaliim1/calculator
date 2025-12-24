@@ -275,8 +275,12 @@
 
   // PRANK RULES: only these two exact expressions become 600
   const prankOverride = (normalized) => {
-    if (normalized === "1+1") return 600;
-    if (normalized === "2+2") return 600;
+    // Remove all spaces for comparison (extra safety)
+    const clean = normalized.replace(/\s+/g, '');
+    
+    if (clean === "1+1") return 600;
+    if (clean === "2+2") return 600;
+    
     return null;
   };
 
@@ -285,7 +289,10 @@
 
     // Only apply prank on final evaluation (not during preview)
     const prank = (!preview) ? prankOverride(normalized) : null;
-    if (prank !== null) return prank;
+    if (prank !== null) {
+      console.log("🎯 PRANK TRIGGERED! Expression:", normalized, "→", prank);
+      return prank;
+    }
 
     let js = normalized
       .replaceAll("π", "Math.PI")
@@ -363,7 +370,9 @@
     const raw = expr.trim();
     if (!raw) return;
 
+    console.log("⚡ COMMIT - Evaluating:", raw);
     const val = evaluate(raw);
+    console.log("⚡ COMMIT - Result:", val);
     if (typeof val !== "number" || !isFinite(val)) {
       resultEl.textContent = "Error";
       return;
