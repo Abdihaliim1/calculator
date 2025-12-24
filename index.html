@@ -283,7 +283,8 @@
   const evaluate = (raw, {preview=false} = {}) => {
     const normalized = normalizeExpr(raw);
 
-    const prank = prankOverride(normalized);
+    // Only apply prank on final evaluation (not during preview)
+    const prank = (!preview) ? prankOverride(normalized) : null;
     if (prank !== null) return prank;
 
     let js = normalized
@@ -310,9 +311,21 @@
   const safePreview = (raw) => {
     if (!raw) return 0;
     const trimmed = raw.trim();
-    if (!/[0-9)]$/.test(trimmed)) return lastAns || 0;
-    const val = evaluate(trimmed, {preview:true});
-    return (typeof val === "number" && isFinite(val)) ? val : (lastAns || 0);
+
+    // If ends with operator, preview only the left side (normal behavior)
+    if (/[+\-*/^]$/.test(trimmed)) {
+      const left = trimmed.replace(/[+\-*/^]+$/, "");
+      if (!left) return 0;
+
+      const val = evaluate(left, { preview: true });
+      return (typeof val === "number" && isFinite(val)) ? val : 0;
+    }
+
+    // Preview full expression only when it's complete
+    if (!/[0-9)]$/.test(trimmed)) return 0;
+
+    const val = evaluate(trimmed, { preview: true });
+    return (typeof val === "number" && isFinite(val)) ? val : 0;
   };
 
   const render = () => {
