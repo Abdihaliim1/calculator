@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calculator</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#0f172a;
+      --panel2:#111c36;
+      --text:#e5e7eb;
+      --muted:#94a3b8;
+      --btn:#1f2a44;
+      --btn2:#243357;
+      --accent:#22c55e;
+      --warn:#f59e0b;
+      --danger:#ef4444;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; min-height:100vh; display:grid; place-items:center;
+      background: radial-gradient(1200px 800px at 20% 10%, #172554 0%, transparent 55%),
+                  radial-gradient(900px 650px at 80% 30%, #064e3b 0%, transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      padding:20px;
+    }
+    .app{
+      width:min(420px, 96vw);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+    header{
+      padding:14px 16px;
+      display:flex; justify-content:space-between; align-items:center;
+      background: rgba(0,0,0,.18);
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    header .title{
+      display:flex; gap:10px; align-items:center;
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+    .dot{width:10px;height:10px;border-radius:50%}
+    .dot.g{background:#22c55e}
+    .dot.y{background:#f59e0b}
+    .dot.r{background:#ef4444}
+    header .hint{color:var(--muted); font-size:12px}
+    .display{
+      padding:16px;
+      background: linear-gradient(180deg, rgba(15,23,42,.70), rgba(15,23,42,.35));
+    }
+    .expr{
+      font-size:14px;
+      color:var(--muted);
+      min-height:22px;
+      text-align:right;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+    .result{
+      margin-top:6px;
+      font-size:38px;
+      font-weight:800;
+      line-height:1.1;
+      text-align:right;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+    }
+    .row{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+      padding: 0 16px 14px;
+    }
+    .mini{
+      display:flex; gap:8px; flex-wrap:wrap;
+      align-items:center;
+    }
+    .chip{
+      padding:6px 10px;
+      border-radius:999px;
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--muted);
+      font-size:12px;
+      user-select:none;
+    }
+    .chip b{color:var(--text)}
+    .toggle{
+      margin-left:auto;
+      display:flex; gap:8px;
+      align-items:center;
+      color:var(--muted);
+      font-size:12px;
+      user-select:none;
+    }
+    .toggle input{accent-color: var(--accent)}
+    .pad{
+      padding: 14px 16px 18px;
+      background: rgba(0,0,0,.10);
+      border-top:1px solid rgba(255,255,255,.08);
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    button{
+      border:0;
+      border-radius:14px;
+      padding:14px 12px;
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.05));
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--text);
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 10px 20px rgba(0,0,0,.20);
+      transition: transform .05s ease, filter .15s ease, background .15s ease;
+      user-select:none;
+    }
+    button:active{transform: translateY(1px); filter:brightness(0.98)}
+    button.op{background: linear-gradient(180deg, rgba(34,197,94,.22), rgba(34,197,94,.10)); border-color: rgba(34,197,94,.28)}
+    button.warn{background: linear-gradient(180deg, rgba(245,158,11,.22), rgba(245,158,11,.10)); border-color: rgba(245,158,11,.28)}
+    button.danger{background: linear-gradient(180deg, rgba(239,68,68,.22), rgba(239,68,68,.10)); border-color: rgba(239,68,68,.28)}
+    button.wide{grid-column: span 2}
+    .history{
+      padding: 0 16px 16px;
+      color: var(--muted);
+      font-size:12px;
+    }
+    .history .hrow{
+      display:flex; justify-content:space-between; gap:10px;
+      padding:6px 0;
+      border-bottom:1px dashed rgba(255,255,255,.10);
+    }
+    .history .hrow:last-child{border-bottom:0}
+    .history .left{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:70%}
+    .history .right{color:var(--text)}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header>
+      <div class="title">
+        <span class="dot g"></span><span class="dot y"></span><span class="dot r"></span>
+        <span>Calculator</span>
+      </div>
+      <div class="hint">Keyboard works • Enter = equals</div>
+    </header>
+
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="row">
+      <div class="mini">
+        <div class="chip">M: <b id="mem">0</b></div>
+        <div class="chip">Ans: <b id="ans">0</b></div>
+      </div>
+      <label class="toggle" title="Shows extra functions on the keypad">
+        <input type="checkbox" id="advanced" checked />
+        Advanced
+      </label>
+    </div>
+
+    <div class="pad">
+      <div class="grid" id="grid">
+        <button class="danger" data-act="clear">AC</button>
+        <button class="warn" data-act="back">⌫</button>
+        <button data-in="(">(</button>
+        <button data-in=")">)</button>
+
+        <button data-act="mc">MC</button>
+        <button data-act="mr">MR</button>
+        <button data-act="mplus">M+</button>
+        <button data-act="mminus">M-</button>
+
+        <button data-act="fn" data-fn="sqrt">√</button>
+        <button data-act="fn" data-fn="pow2">x²</button>
+        <button data-act="fn" data-fn="pow">xʸ</button>
+        <button class="op" data-in="/">÷</button>
+
+        <button data-in="7">7</button>
+        <button data-in="8">8</button>
+        <button data-in="9">9</button>
+        <button class="op" data-in="*">×</button>
+
+        <button data-in="4">4</button>
+        <button data-in="5">5</button>
+        <button data-in="6">6</button>
+        <button class="op" data-in="-">−</button>
+
+        <button data-in="1">1</button>
+        <button data-in="2">2</button>
+        <button data-in="3">3</button>
+        <button class="op" data-in="+">+</button>
+
+        <button data-act="pm">±</button>
+        <button data-in="0">0</button>
+        <button data-in=".">.</button>
+        <button class="op" data-act="eq">=</button>
+
+        <button class="wide" data-act="fn" data-fn="pct" data-adv="1">%</button>
+        <button class="wide" data-act="fn" data-fn="pi" data-adv="1">π</button>
+      </div>
+    </div>
+
+    <div class="history" id="history" aria-live="polite"></div>
+  </div>
+
+<script>
+(() => {
+  const exprEl = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+  const memEl = document.getElementById('mem');
+  const ansEl = document.getElementById('ans');
+  const advToggle = document.getElementById('advanced');
+  const historyEl = document.getElementById('history');
+  const grid = document.getElementById('grid');
+
+  let expr = "";
+  let lastAns = 0;
+  let memory = 0;
+  let history = [];
+
+  const formatNumber = (n) => {
+    if (typeof n !== "number" || !isFinite(n)) return "Error";
+    const abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e12 || abs < 1e-8)) return n.toExponential(6).replace(/0+e/, "e");
+    const s = n.toString();
+    if (s.includes(".")) {
+      const [a,b] = s.split(".");
+      if (b.length > 10) return (Math.round(n * 1e10) / 1e10).toString();
+    }
+    return s;
+  };
+
+  const escapeHtml = (s) =>
+    String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+
+  const renderHistory = () => {
+    if (!history.length) { historyEl.innerHTML = ""; return; }
+    historyEl.innerHTML = history.map(h => `
+      <div class="hrow">
+        <div class="left" title="${escapeHtml(h.e)}">${escapeHtml(h.e)}</div>
+        <div class="right">${escapeHtml(formatNumber(h.r))}</div>
+      </div>
+    `).join('');
+  };
+
+  const normalizeExpr = (s) => {
+    return String(s)
+      .replaceAll("×","*")
+      .replaceAll("÷","/")
+      .replaceAll("−","-")
+      .replace(/\s+/g,"")
+      .replaceAll("**","^")
+      .replace(/√\(/g, "sqrt(")
+      .replace(/sqrt\(/g, "sqrt(")
+      .replace(/--/g, "+");
+  };
+
+  // PRANK RULES: only these two exact expressions become 600
+  const prankOverride = (normalized) => {
+    if (normalized === "1+1") return 600;
+    if (normalized === "2+2") return 600;
+    return null;
+  };
+
+  const evaluate = (raw, {preview=false} = {}) => {
+    const normalized = normalizeExpr(raw);
+
+    const prank = prankOverride(normalized);
+    if (prank !== null) return prank;
+
+    let js = normalized
+      .replaceAll("π", "Math.PI")
+      .replaceAll("^", "**");
+
+    js = js.replaceAll("sqrt(", "Math.sqrt(");
+
+    const safe = /^[0-9+\-*/().,\sMahatPSIqtr]*$/.test(js) &&
+                 !/[^0-9+\-*/().,\s]/.test(js.replaceAll("Math.PI","").replaceAll("Math.sqrt",""));
+
+    if (!safe) return NaN;
+
+    try{
+      const fn = Function(`"use strict"; return (${js});`);
+      const val = fn();
+      if (typeof val !== "number" || !isFinite(val)) return NaN;
+      return val;
+    }catch(e){
+      return NaN;
+    }
+  };
+
+  const safePreview = (raw) => {
+    if (!raw) return 0;
+    const trimmed = raw.trim();
+    if (!/[0-9)]$/.test(trimmed)) return lastAns || 0;
+    const val = evaluate(trimmed, {preview:true});
+    return (typeof val === "number" && isFinite(val)) ? val : (lastAns || 0);
+  };
+
+  const render = () => {
+    exprEl.textContent = expr || " ";
+    resultEl.textContent = formatNumber(safePreview(expr));
+    memEl.textContent = formatNumber(memory);
+    ansEl.textContent = formatNumber(lastAns);
+    renderHistory();
+  };
+
+  const append = (t) => {
+    if (t === "÷") t = "/";
+    if (t === "×") t = "*";
+    if (t === "−") t = "-";
+    const last = expr.slice(-1);
+    if ("+-*/".includes(t) && "+-*/".includes(last)) expr = expr.slice(0, -1) + t;
+    else expr += t;
+    render();
+  };
+
+  const clearAll = () => { expr = ""; render(); };
+  const backspace = () => { expr = expr.slice(0, -1); render(); };
+
+  const toggleSign = () => {
+    const m = expr.match(/([0-9.]+)\s*$/);
+    if (m) {
+      const num = m[1];
+      expr = expr.slice(0, -num.length) + `(-${num})`;
+    } else if (!expr) expr = "(-";
+    else expr += "(-";
+    render();
+  };
+
+  const commitEquals = () => {
+    const raw = expr.trim();
+    if (!raw) return;
+
+    const val = evaluate(raw);
+    if (typeof val !== "number" || !isFinite(val)) {
+      resultEl.textContent = "Error";
+      return;
+    }
+
+    history.unshift({ e: raw, r: val });
+    if (history.length > 6) history = history.slice(0, 6);
+
+    lastAns = val;
+    expr = String(val);
+    render();
+  };
+
+  const applyFn = (fnName) => {
+    if (fnName === "sqrt") expr = `√(${expr || lastAns})`;
+    else if (fnName === "pow2") expr = `(${expr || lastAns})^2`;
+    else if (fnName === "pow") expr = `(${expr || lastAns})^`;
+    else if (fnName === "pct") expr = `(${expr || lastAns})/100`;
+    else if (fnName === "pi") expr += (expr && /[0-9)]$/.test(expr)) ? "*π" : "π";
+    render();
+  };
+
+  const memAction = (act) => {
+    const cur = evaluate(expr || String(lastAns), {preview:true});
+    const val = (typeof cur === "number" && isFinite(cur)) ? cur : 0;
+
+    if (act === "mc") memory = 0;
+    if (act === "mr") expr += (expr && /[0-9)]$/.test(expr)) ? `*(${memory})` : String(memory);
+    if (act === "mplus") memory += val;
+    if (act === "mminus") memory -= val;
+    render();
+  };
+
+  grid.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+
+    const ins = btn.getAttribute("data-in");
+    const act = btn.getAttribute("data-act");
+    const fn = btn.getAttribute("data-fn");
+
+    if (ins) append(ins);
+    else if (act === "clear") clearAll();
+    else if (act === "back") backspace();
+    else if (act === "eq") commitEquals();
+    else if (act === "pm") toggleSign();
+    else if (act === "fn") applyFn(fn);
+    else if (["mc","mr","mplus","mminus"].includes(act)) memAction(act);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key;
+    if (k === "Enter" || k === "=") { e.preventDefault(); commitEquals(); return; }
+    if (k === "Backspace") { e.preventDefault(); backspace(); return; }
+    if (k === "Escape") { e.preventDefault(); clearAll(); return; }
+
+    if ("0123456789".includes(k)) return append(k);
+    if (k === ".") return append(".");
+    if ("+-*/()".includes(k)) return append(k);
+    if (k === "^") return append("^");
+  });
+
+  const applyAdvancedVisibility = () => {
+    const on = advToggle.checked;
+    [...grid.querySelectorAll("[data-adv='1']")].forEach(b => b.style.display = on ? "block" : "none");
+  };
+  advToggle.addEventListener("change", applyAdvancedVisibility);
+  applyAdvancedVisibility();
+
+  render();
+})();
+</script>
+</body>
+</html>
